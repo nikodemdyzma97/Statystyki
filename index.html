@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test rozpoznawania mowy</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --text:#1c1e21; --muted:#6b7280; --accent:#2563eb; --rec:#dc2626; --border:#e5e7eb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111317; --card:#1b1e24; --text:#f1f3f5; --muted:#9aa0a6; --accent:#60a5fa; --rec:#f87171; --border:#2c3038; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); padding:16px; max-width:640px; margin-inline:auto; }
+  h1 { font-size:1.3rem; margin:8px 0 16px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:14px; }
+  button { font:inherit; border:0; border-radius:10px; padding:14px 18px; cursor:pointer; background:var(--accent); color:#fff; font-weight:600; width:100%; }
+  button.rec { background:var(--rec); }
+  button.secondary { background:transparent; color:var(--text); border:1px solid var(--border); width:auto; padding:8px 12px; font-weight:500; }
+  .status { color:var(--muted); font-size:.9rem; margin-top:10px; min-height:1.2em; }
+  .live { min-height:3em; font-size:1.2rem; color:var(--muted); font-style:italic; }
+  .final { font-size:1.2rem; }
+  ul { list-style:none; padding:0; margin:0; }
+  li { padding:10px 0; border-bottom:1px solid var(--border); }
+  li:last-child { border-bottom:0; }
+  .conf { color:var(--muted); font-size:.8rem; margin-left:6px; }
+  .row { display:flex; gap:8px; align-items:center; justify-content:space-between; margin-bottom:8px; }
+  label { font-size:.9rem; color:var(--muted); }
+  select { font:inherit; padding:6px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--text); }
+</style>
+</head>
+<body>
+<h1>🎤 Test rozpoznawania mowy</h1>
+
+<div class="card">
+  <div class="row">
+    <label for="lang">Język</label>
+    <select id="lang">
+      <option value="pl-PL" selected>Polski (pl-PL)</option>
+      <option value="en-US">English (en-US)</option>
+    </select>
+  </div>
+  <button id="btn">Start nasłuchiwania</button>
+  <div class="status" id="status">Gotowe.</div>
+</div>
+
+<div class="card">
+  <div class="row"><strong>Na żywo</strong></div>
+  <div class="live" id="live">…</div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <strong>Rozpoznane frazy</strong>
+    <button class="secondary" id="clear">Wyczyść</button>
+  </div>
+  <ul id="list"></ul>
+</div>
+
+<script>
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const btn = document.getElementById('btn');
+const statusEl = document.getElementById('status');
+const live = document.getElementById('live');
+const list = document.getElementById('list');
+const langSel = document.getElementById('lang');
+
+let rec = null, listening = false, wantListening = false;
+
+function setStatus(t){ statusEl.textContent = t; }
+
+if (!SR) {
+  btn.disabled = true;
+  setStatus('Ta przeglądarka nie obsługuje rozpoznawania mowy. Użyj Chrome (Android) lub Safari (iPhone).');
+} else {
+  function create() {
+    rec = new SR();
+    rec.lang = langSel.value;
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+
+    rec.onstart = () => { listening = true; btn.textContent = 'Stop'; btn.classList.add('rec'); setStatus('Słucham… mów do mikrofonu.'); };
+    rec.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) {
+          addItem(r[0].transcript.trim(), r[0].confidence);
+        } else {
+          interim += r[0].transcript;
+        }
+      }
+      live.textContent = interim || '…';
+    };
+    rec.onerror = (e) => {
+      const msgs = {
+        'not-allowed': 'Brak zgody na mikrofon. Zezwól na dostęp w ustawieniach przeglądarki.',
+        'service-not-allowed': 'Rozpoznawanie mowy jest zablokowane w tej przeglądarce.',
+        'no-speech': 'Nie wykryto mowy.',
+        'audio-capture': 'Nie znaleziono mikrofonu.',
+        'network': 'Błąd sieci (rozpoznawanie działa przez internet).'
+      };
+      setStatus(msgs[e.error] || ('Błąd: ' + e.error));
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') wantListening = false;
+    };
+    rec.onend = () => {
+      listening = false;
+      live.textContent = '…';
+      if (wantListening) { try { rec.start(); } catch(_){} }   // auto-restart (przeglądarki same przerywają)
+      else { btn.textContent = 'Start nasłuchiwania'; btn.classList.remove('rec'); }
+    };
+  }
+
+  function addItem(text, conf) {
+    if (!text) return;
+    const li = document.createElement('li');
+    li.textContent = text;
+    if (conf) {
+      const s = document.createElement('span');
+      s.className = 'conf';
+      s.textContent = Math.round(conf * 100) + '%';
+      li.appendChild(s);
+    }
+    list.prepend(li);
+  }
+
+  btn.onclick = () => {
+    if (wantListening) { wantListening = false; rec.stop(); setStatus('Zatrzymano.'); return; }
+    create();
+    wantListening = true;
+    try { rec.start(); } catch(e) { setStatus('Nie można uruchomić: ' + e.message); }
+  };
+  langSel.onchange = () => { if (wantListening) { wantListening = false; rec.stop(); setStatus('Zmieniono język — kliknij Start.'); } };
+  document.getElementById('clear').onclick = () => { list.innerHTML = ''; };
+}
+</script>
+</body>
+  </html>
+  
