@@ -3,137 +3,230 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Test rozpoznawania mowy</title>
+<title>Statystyki – sterowanie głosem (test)</title>
 <style>
-  :root { --bg:#f5f6f8; --card:#fff; --text:#1c1e21; --muted:#6b7280; --accent:#2563eb; --rec:#dc2626; --border:#e5e7eb; }
+  :root { --bg:#f5f6f8; --card:#fff; --text:#1c1e21; --muted:#6b7280; --accent:#2563eb; --rec:#dc2626; --ok:#16a34a; --warn:#d97706; --border:#e5e7eb; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#111317; --card:#1b1e24; --text:#f1f3f5; --muted:#9aa0a6; --accent:#60a5fa; --rec:#f87171; --border:#2c3038; }
+    :root { --bg:#111317; --card:#1b1e24; --text:#f1f3f5; --muted:#9aa0a6; --accent:#60a5fa; --rec:#f87171; --ok:#4ade80; --warn:#fbbf24; --border:#2c3038; }
   }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); padding:16px; max-width:640px; margin-inline:auto; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); padding:16px; max-width:680px; margin-inline:auto; }
   h1 { font-size:1.3rem; margin:8px 0 16px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:14px; }
   button { font:inherit; border:0; border-radius:10px; padding:14px 18px; cursor:pointer; background:var(--accent); color:#fff; font-weight:600; width:100%; }
   button.rec { background:var(--rec); }
-  button.secondary { background:transparent; color:var(--text); border:1px solid var(--border); width:auto; padding:8px 12px; font-weight:500; }
+  button.secondary { background:transparent; color:var(--text); border:1px solid var(--border); width:auto; padding:6px 10px; font-weight:500; }
   .status { color:var(--muted); font-size:.9rem; margin-top:10px; min-height:1.2em; }
-  .live { min-height:3em; font-size:1.2rem; color:var(--muted); font-style:italic; }
-  .final { font-size:1.2rem; }
-  ul { list-style:none; padding:0; margin:0; }
-  li { padding:10px 0; border-bottom:1px solid var(--border); }
-  li:last-child { border-bottom:0; }
-  .conf { color:var(--muted); font-size:.8rem; margin-left:6px; }
+  .live { min-height:2.5em; font-size:1.15rem; color:var(--muted); font-style:italic; }
+  textarea { width:100%; min-height:90px; font:inherit; padding:8px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--text); }
   .row { display:flex; gap:8px; align-items:center; justify-content:space-between; margin-bottom:8px; }
-  label { font-size:.9rem; color:var(--muted); }
-  select { font:inherit; padding:6px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--text); }
+  .hint { color:var(--muted); font-size:.85rem; }
+  ul { list-style:none; padding:0; margin:0; }
+  li { padding:10px 0; border-bottom:1px solid var(--border); display:flex; gap:8px; justify-content:space-between; align-items:flex-start; }
+  li:last-child { border-bottom:0; }
+  .raw { color:var(--muted); font-size:.8rem; }
+  .ok { color:var(--ok); font-weight:600; }
+  .warn { color:var(--warn); font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; }
+  td, th { padding:6px 4px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+  .chips span { display:inline-block; background:var(--bg); border:1px solid var(--border); border-radius:999px; padding:1px 8px; margin:2px 4px 2px 0; font-size:.8rem; }
 </style>
 </head>
 <body>
-<h1>🎤 Test rozpoznawania mowy</h1>
+<h1>🏐 Statystyki głosem – test parsera</h1>
 
 <div class="card">
-  <div class="row">
-    <label for="lang">Język</label>
-    <select id="lang">
-      <option value="pl-PL" selected>Polski (pl-PL)</option>
-      <option value="en-US">English (en-US)</option>
-    </select>
-  </div>
   <button id="btn">Start nasłuchiwania</button>
   <div class="status" id="status">Gotowe.</div>
-</div>
-
-<div class="card">
-  <div class="row"><strong>Na żywo</strong></div>
   <div class="live" id="live">…</div>
+  <div class="hint">Mów np.: „Adam Nowak atak punkt”, „Jan Kowalski przyjęcie udane”, „Piotr blok”, „Adam atak zablokowany”, „Jan obrona nieudana”, „Adam błąd siatka”.</div>
 </div>
 
 <div class="card">
-  <div class="row">
-    <strong>Rozpoznane frazy</strong>
-    <button class="secondary" id="clear">Wyczyść</button>
-  </div>
-  <ul id="list"></ul>
+  <div class="row"><strong>Zawodnicy</strong><span class="hint">jeden na linię</span></div>
+  <textarea id="players"></textarea>
+</div>
+
+<div class="card">
+  <div class="row"><strong>Rozpoznane akcje</strong><button class="secondary" id="clear">Wyczyść</button></div>
+  <ul id="log"></ul>
+</div>
+
+<div class="card">
+  <strong>Podsumowanie</strong>
+  <table id="summary"></table>
 </div>
 
 <script>
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const btn = document.getElementById('btn');
-const statusEl = document.getElementById('status');
-const live = document.getElementById('live');
-const list = document.getElementById('list');
-const langSel = document.getElementById('lang');
+/* ============ KONFIGURACJA ============ */
+// Akcje: rozpoznawane po początku słowa (po usunięciu polskich znaków)
+const ACTIONS = [
+  { key:'atak',     label:'Atak',     stems:['atak'] },
+  { key:'zagrywka', label:'Zagrywka', stems:['zagryw','as'] },
+  { key:'przyjecie',label:'Przyjęcie',stems:['przyjec','przyjm'] },
+  { key:'obrona',   label:'Obrona',   stems:['obron','broni'] },
+  { key:'blok',     label:'Blok',     stems:['blok'] },
+  { key:'blad',     label:'Błąd',     stems:['blad','bled'] },   // błąd własny (z kategorią)
+];
+// Wyniki: kolejność ma znaczenie (nieudany przed udany)
+const RESULTS = [
+  { key:'zablokowany', label:'zablokowany', stems:['zablok'] },
+  { key:'nieudany',    label:'nieudana',    stems:['nieudan','zle','zly'] },
+  { key:'udany',       label:'udana',       stems:['udan','dobr'] },
+  { key:'punkt',       label:'punkt',       stems:['punkt','pkt'] },
+  { key:'blad',        label:'błąd',        stems:['blad','bled'] },
+];
+// Kategorie błędu (dla akcji „błąd”)
+const ERR_CATS = [
+  { key:'siatka',   label:'siatka',          stems:['siatk'] },
+  { key:'linia',    label:'linia (atak)',    stems:['lini'] },
+  { key:'srodkowa', label:'linia środkowa',  stems:['srodk'] },
+];
 
-let rec = null, listening = false, wantListening = false;
+/* ============ NARZĘDZIA ============ */
+const norm = s => s.toLowerCase()
+  .replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  .replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 
-function setStatus(t){ statusEl.textContent = t; }
-
-if (!SR) {
-  btn.disabled = true;
-  setStatus('Ta przeglądarka nie obsługuje rozpoznawania mowy. Użyj Chrome (Android) lub Safari (iPhone).');
-} else {
-  function create() {
-    rec = new SR();
-    rec.lang = langSel.value;
-    rec.continuous = true;
-    rec.interimResults = true;
-    rec.maxAlternatives = 1;
-
-    rec.onstart = () => { listening = true; btn.textContent = 'Stop'; btn.classList.add('rec'); setStatus('Słucham… mów do mikrofonu.'); };
-    rec.onresult = (e) => {
-      let interim = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const r = e.results[i];
-        if (r.isFinal) {
-          addItem(r[0].transcript.trim(), r[0].confidence);
-        } else {
-          interim += r[0].transcript;
-        }
-      }
-      live.textContent = interim || '…';
-    };
-    rec.onerror = (e) => {
-      const msgs = {
-        'not-allowed': 'Brak zgody na mikrofon. Zezwól na dostęp w ustawieniach przeglądarki.',
-        'service-not-allowed': 'Rozpoznawanie mowy jest zablokowane w tej przeglądarce.',
-        'no-speech': 'Nie wykryto mowy.',
-        'audio-capture': 'Nie znaleziono mikrofonu.',
-        'network': 'Błąd sieci (rozpoznawanie działa przez internet).'
-      };
-      setStatus(msgs[e.error] || ('Błąd: ' + e.error));
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') wantListening = false;
-    };
-    rec.onend = () => {
-      listening = false;
-      live.textContent = '…';
-      if (wantListening) { try { rec.start(); } catch(_){} }   // auto-restart (przeglądarki same przerywają)
-      else { btn.textContent = 'Start nasłuchiwania'; btn.classList.remove('rec'); }
-    };
-  }
-
-  function addItem(text, conf) {
-    if (!text) return;
-    const li = document.createElement('li');
-    li.textContent = text;
-    if (conf) {
-      const s = document.createElement('span');
-      s.className = 'conf';
-      s.textContent = Math.round(conf * 100) + '%';
-      li.appendChild(s);
-    }
-    list.prepend(li);
-  }
-
-  btn.onclick = () => {
-    if (wantListening) { wantListening = false; rec.stop(); setStatus('Zatrzymano.'); return; }
-    create();
-    wantListening = true;
-    try { rec.start(); } catch(e) { setStatus('Nie można uruchomić: ' + e.message); }
-  };
-  langSel.onchange = () => { if (wantListening) { wantListening = false; rec.stop(); setStatus('Zmieniono język — kliknij Start.'); } };
-  document.getElementById('clear').onclick = () => { list.innerHTML = ''; };
+function lev(a,b){
+  const m=a.length,n=b.length; if(!m) return n; if(!n) return m;
+  const d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);
+  for(let j=0;j<=n;j++) d[0][j]=j;
+  for(let i=1;i<=m;i++) for(let j=1;j<=n;j++)
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[m][n];
 }
+function tokenMatches(pt, wt){ // pt = token zawodnika, wt = słowo z mowy
+  if (pt.length<2) return false;
+  if (wt===pt) return true;
+  if (pt.length>=4 && wt.startsWith(pt.slice(0, pt.length-1))) return true; // odmiana: Nowaka, Adama
+  const tol = pt.length>=6 ? 2 : pt.length>=4 ? 1 : 0;
+  return lev(pt,wt)<=tol;
+}
+const hasStem = (w, stems) => stems.some(s => s.length<=2 ? w===s : w.startsWith(s));
+
+/* ============ PARSER ============ */
+function parse(text, players){
+  const words = norm(text).split(' ').filter(Boolean);
+  const used = new Set();
+  // 1) zawodnik
+  let scores = players.map(p=>{
+    const toks = norm(p).split(' ').filter(Boolean);
+    let score=0; const idx=[];
+    toks.forEach(pt=>{
+      const i = words.findIndex((w,k)=>!idx.includes(k) && tokenMatches(pt,w));
+      if(i>=0){ score++; idx.push(i); }
+    });
+    return {name:p, score, idx, total:toks.length};
+  }).filter(s=>s.score>0);
+  scores.sort((a,b)=>b.score-a.score);
+  let player=null, note='';
+  if(scores.length){
+    if(scores.length>1 && scores[0].score===scores[1].score){
+      note='niejednoznaczny zawodnik: '+scores.filter(s=>s.score===scores[0].score).map(s=>s.name).join(' / ');
+    } else { player=scores[0].name; scores[0].idx.forEach(i=>used.add(i)); }
+  }
+  const rest = words.filter((_,i)=>!used.has(i));
+  // 2) akcja, wynik, kategoria błędu
+  const find = list => { for(const w of rest) for(const it of list) if(hasStem(w,it.stems)) return it; return null; };
+  const result = find(RESULTS);
+  let action = null;
+  for(const w of rest){ // akcja: pierwsze słowo pasujące, ale „zablokowany” to wynik
+    if(hasStem(w,['zablok'])) continue;
+    const a = ACTIONS.find(a=>hasStem(w,a.stems)); if(a){ action=a; break; }
+  }
+  const cat = find(ERR_CATS);
+  if(!action && cat) action = ACTIONS.find(a=>a.key==='blad');
+  return {player, action, result, cat, note};
+}
+
+/* ============ STAN / UI ============ */
+const $ = id => document.getElementById(id);
+const playersEl = $('players');
+let events = [];
+const DEFAULT_PLAYERS = 'Adam Nowak\nJan Kowalski\nPiotr Wiśniewski';
+try { playersEl.value = localStorage.getItem('players') || DEFAULT_PLAYERS; } catch(_) { playersEl.value = DEFAULT_PLAYERS; }
+playersEl.oninput = () => { try{ localStorage.setItem('players', playersEl.value); }catch(_){} };
+const getPlayers = () => playersEl.value.split('\n').map(s=>s.trim()).filter(Boolean);
+
+function describe(e){
+  if(!e.action) return '';
+  let s = e.action.label;
+  if(e.cat) s += ' – '+e.cat.label;
+  if(e.result && e.action.key!=='blad') s += ' – '+e.result.label;
+  return s;
+}
+function render(){
+  const log = $('log'); log.innerHTML='';
+  events.forEach((e,i)=>{
+    const li=document.createElement('li');
+    const left=document.createElement('div');
+    const good = e.player && e.action;
+    const head=document.createElement('div');
+    head.className = good ? 'ok' : 'warn';
+    head.textContent = good ? `${e.player}: ${describe(e)}` : ('Nie rozpoznano' + (e.note?` (${e.note})`:e.player?` (brak akcji, zawodnik: ${e.player})`:e.action?` (brak zawodnika, akcja: ${describe(e)})`:''));
+    const raw=document.createElement('div'); raw.className='raw'; raw.textContent='„'+e.raw+'”';
+    left.append(head,raw);
+    const del=document.createElement('button'); del.className='secondary'; del.textContent='✕';
+    del.onclick=()=>{ events.splice(i,1); render(); };
+    li.append(left,del); log.append(li);
+  });
+  // podsumowanie
+  const by={};
+  events.filter(e=>e.player&&e.action).forEach(e=>{
+    const k=describe(e); by[e.player]=by[e.player]||{}; by[e.player][k]=(by[e.player][k]||0)+1;
+  });
+  const t=$('summary'); t.innerHTML='<tr><th>Zawodnik</th><th>Akcje</th></tr>';
+  getPlayers().forEach(p=>{
+    if(!by[p]) return;
+    const tr=document.createElement('tr');
+    const td1=document.createElement('td'); td1.textContent=p;
+    const td2=document.createElement('td'); td2.className='chips';
+    Object.entries(by[p]).forEach(([k,v])=>{ const s=document.createElement('span'); s.textContent=`${k} ×${v}`; td2.append(s); });
+    tr.append(td1,td2); t.append(tr);
+  });
+}
+function handle(text){
+  const r = parse(text, getPlayers());
+  events.unshift({...r, raw:text});
+  render();
+}
+$('clear').onclick=()=>{ events=[]; render(); };
+
+/* ============ ROZPOZNAWANIE MOWY ============ */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec=null, want=false;
+const setStatus = t => $('status').textContent=t;
+if(!SR){ $('btn').disabled=true; setStatus('Ta przeglądarka nie obsługuje rozpoznawania mowy (użyj Chrome lub Safari).'); }
+else {
+  function create(){
+    rec=new SR(); rec.lang='pl-PL'; rec.continuous=true; rec.interimResults=true;
+    rec.onstart=()=>{ $('btn').textContent='Stop'; $('btn').classList.add('rec'); setStatus('Słucham…'); };
+    rec.onresult=e=>{
+      let interim='';
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        const r=e.results[i];
+        if(r.isFinal) handle(r[0].transcript.trim()); else interim+=r[0].transcript;
+      }
+      $('live').textContent=interim||'…';
+    };
+    rec.onerror=e=>{
+      const m={'not-allowed':'Brak zgody na mikrofon.','service-not-allowed':'Rozpoznawanie zablokowane.','no-speech':'Nie wykryto mowy.','audio-capture':'Brak mikrofonu.','network':'Błąd sieci.'};
+      setStatus(m[e.error]||('Błąd: '+e.error));
+      if(e.error==='not-allowed'||e.error==='service-not-allowed') want=false;
+    };
+    rec.onend=()=>{
+      $('live').textContent='…';
+      if(want){ try{rec.start();}catch(_){} }
+      else { $('btn').textContent='Start nasłuchiwania'; $('btn').classList.remove('rec'); }
+    };
+  }
+  $('btn').onclick=()=>{
+    if(want){ want=false; rec.stop(); setStatus('Zatrzymano.'); return; }
+    create(); want=true; try{rec.start();}catch(e){ setStatus('Nie można uruchomić: '+e.message); }
+  };
+}
+render();
 </script>
 </body>
-  </html>
-  
+</html>
