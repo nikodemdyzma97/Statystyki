@@ -74,7 +74,7 @@ var POS=['Atakujący','Przyjmujący','Rozgrywający','Libero','Środkowy'];
 function pord(p){var i=POS.indexOf(p.pos);return i<0?99:i}
 function sortedPlayers(){return S.players.slice().sort(function(a,b){return pord(a)-pord(b)})}
 function pp(id){var p=S.players.filter(function(p){return p.id==id})[0];return p&&p.pos?p.pos:''}
-function posSel(id,cur){return '<select id="'+id+'" style="padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;max-width:130px"><option value="">Pozycja</option>'+POS.map(function(q){return '<option'+(q==cur?' selected':'')+'>'+q+'</option>'}).join('')+'</select>'}
+function posSel(id,cur){return '<select id="'+id+'" style="padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;flex:1;min-width:120px"><option value="">Pozycja</option>'+POS.map(function(q){return '<option'+(q==cur?' selected':'')+'>'+q+'</option>'}).join('')+'</select>'}
 function pn(id){var p=S.players.filter(function(p){return p.id==id})[0];return p?p.name:"Drużyna"}
 function cnt(id){var c={};S.ev.forEach(function(e){if(S.flt!="all"&&(e.s||1)!=S.flt)return;if(id==null||e.p==id)c[e.a]=(c[e.a]||0)+1});return c}
 function pct(a,b){return b?Math.round(a/b*100):null}
@@ -103,8 +103,12 @@ function drawGraphic(cv){
 var W=1080,M=40,fs=S.flt=='all'?null:S.flt;
 var Tm=stats(null),ps=sortedPlayers().map(function(p){return[p,stats(p.id)]});
 var fld=ps.filter(function(r){return r[0].pos!='Libero'}),lib=ps.filter(function(r){return r[0].pos=='Libero'});
-var fr=Math.ceil(fld.length/3),lr=Math.ceil(lib.length/3);
-var H=760+(ps.length?fr*322+lr*174:120)+70;
+var lr=Math.ceil(lib.length/3);
+function noRec(p){return p.pos=='Atakujący'||p.pos=='Rozgrywający'||p.pos=='Środkowy'}
+var rowsF=[];for(var k0=0;k0<fld.length;k0+=3)rowsF.push(fld.slice(k0,k0+3));
+var rh=rowsF.map(function(row){return Math.max.apply(null,row.map(function(r){return noRec(r[0])?230:302}))+20});
+var fh=rh.reduce(function(a,b){return a+b},0);
+var H=760+(ps.length?fh+lr*174:120)+70;
 cv.width=W;cv.height=H;var x=cv.getContext('2d');
 var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b1220');g.addColorStop(1,'#1a2a47');x.fillStyle=g;x.fillRect(0,0,W,H);
 var F='system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif';
@@ -116,25 +120,25 @@ function num(v,px,py,sz){T(v,px,py,sz,/^[0\/%–]+$/.test(String(v))?DIM:Y,800,'
 function lab(t,px,py){T(t,px,py,13,MUT,700,'center')}
 T((S.name||'Statystyki meczu').slice(0,28),M,76,56,'#fff',800);
 T(fd(S.date)+' · '+(fs==null?'cały mecz':'set '+fs),M,114,24,MUT);
-var sc=score(fs),bx=M,by=140;
-R(bx,by,170,64,RED,12);T('PUNKTY',bx+85,by+22,14,'#fff',700,'center');T(sc[0]+':'+sc[1],bx+85,by+54,34,'#fff',800,'center');bx+=186;
-if(S.done&&fs==null){var sw=sets();R(bx,by,130,64,'#2b8a4e',12);T('SETY',bx+65,by+22,14,'#fff',700,'center');T(sw[0]+':'+sw[1],bx+65,by+54,32,'#fff',800,'center');bx+=142}
-for(var i=1;i<=S.set;i++){if(!S.ev.some(function(e){return (e.s||1)==i}))continue;if(bx>W-M-130)break;var q=score(i);R(bx,by,130,64,'#22355a',12);T('SET '+i,bx+65,by+22,14,MUT,700,'center');T(q[0]+':'+q[1],bx+65,by+54,32,'#fff',800,'center');bx+=142}
+var sc=score(fs),by=140,bxs=[['PUNKTY',sc[0]+':'+sc[1],RED]];
+if(S.done&&fs==null){var sw=sets();bxs.push(['SETY',sw[0]+':'+sw[1],'#2b8a4e'])}
+for(var i=1;i<=S.set;i++){if(!S.ev.some(function(e){return (e.s||1)==i}))continue;var q=score(i);bxs.push(['SET '+i,q[0]+':'+q[1],'#22355a'])}
+var gp=12,bw=Math.min(170,Math.floor((1000-gp*(bxs.length-1))/bxs.length)),vs=bw>=130?32:bw>=110?27:22;
+bxs.forEach(function(b,k){var bx=M+k*(bw+gp);R(bx,by,bw,64,b[2],12);T(b[0],bx+bw/2,by+22,14,'#fff',700,'center');T(b[1],bx+bw/2,by+54,vs,'#fff',800,'center')});
 R(M,240,1000,490,'#14213a',20);T('STATYSTYKI DRUŻYNY',M+30,286,22,MUT,700);
 var d=sc[0]-sc[1];
 var TL=[[(d>0?'+':'')+d,'BILANS PKT'],[P(Tm.kp),'SKUT. ATAKU'],[P(Tm.eff),'EFEKT. ATAKU'],[Tm.as,'ASY'],[Tm.err,'BŁĘDY WŁASNE'],[Tm.ab,'ZABLOKOWANE'],[Tm.rec,'PRZYJĘCIA'],[P(Tm.rp),'PRZYJ. POZYTYWNE'],[P(Tm.rperf),'PRZYJ. PERFEKCYJNE'],[Tm.rerr,'BŁĘDY PRZYJĘCIA'],[Tm.bp,'BLOKI'],[Tm.c.d_ok||0,'OBRONY']];
 TL.forEach(function(t,k){var tx=M+30+(k%5)*192,ty=316+Math.floor(k/5)*140;R(tx,ty,172,120,CARD,14);num(t[0],tx+86,ty+68,46);lab(t[1],tx+86,ty+100)});
-function card(r,cx,cy,lb){var p=r[0],s=r[1],w=320,ch=lb?154:302;
+function card(r,cx,cy,lb){var p=r[0],s=r[1],w=320,ch=lb?154:(noRec(p)?230:302);
 R(cx,cy,w,ch,CARD,14);R(cx,cy,w,46,lb?'#ffffff':RED,14);R(cx,cy+24,w,22,lb?'#ffffff':RED,0);
 T(p.name.slice(0,16),cx+16,cy+32,26,lb?'#0b1220':'#ffffff',800);
 if(lb){num(s.rec,cx+40,cy+102,36);lab('PRZYJ.',cx+40,cy+124);num(P(s.rp),cx+120,cy+102,36);lab('POZYT.',cx+120,cy+124);num(s.rerr,cx+200,cy+102,36);lab('BŁĘDY',cx+200,cy+124);num(s.c.d_ok||0,cx+280,cy+102,36);lab('OBRONY',cx+280,cy+124)}
 else{num(s.pts,cx+53,cy+102,52);lab('PKT',cx+53,cy+124);num(s.as,cx+160,cy+102,52);lab('AS',cx+160,cy+124);num(s.bp,cx+267,cy+102,52);lab('BLOK',cx+267,cy+124);
 num(s.k+'/'+s.att,cx+80,cy+190,38);lab('ATAK',cx+80,cy+212);num(P(s.kp),cx+240,cy+190,38);lab('SKUTECZNOŚĆ',cx+240,cy+212);
-num(s.rec,cx+53,cy+264,36);lab('PRZYJĘCIA',cx+53,cy+286);num(P(s.rp),cx+160,cy+264,36);lab('POZYTYWNE',cx+160,cy+286);num(s.rerr,cx+267,cy+264,36);lab('BŁĘDY',cx+267,cy+286)}}
+if(!noRec(p)){num(s.rec,cx+53,cy+264,36);lab('PRZYJĘCIA',cx+53,cy+286);num(P(s.rp),cx+160,cy+264,36);lab('POZYTYWNE',cx+160,cy+286);num(s.rerr,cx+267,cy+264,36);lab('BŁĘDY',cx+267,cy+286)}}}
 var cy0=760;
 if(!ps.length)T('Dodaj zawodników w zakładce Mecz',W/2,cy0+60,26,MUT,600,'center');
-fld.forEach(function(r,k){card(r,M+(k%3)*340,cy0+Math.floor(k/3)*322,false)});
-cy0+=fr*322;
+var cyy=cy0;rowsF.forEach(function(row,ri){row.forEach(function(r,k){card(r,M+k*340,cyy,false)});cyy+=rh[ri]});cy0+=fh;
 lib.forEach(function(r,k){card(r,M+(k%3)*340,cy0+Math.floor(k/3)*174,true)});
 T('Statystyki siatkówki',W/2,H-28,18,MUT,600,'center')}
 function sc2(ev){var u=0,t=0;ev.forEach(function(e){if(US.indexOf(e.a)>-1)u++;else if(THEM.indexOf(e.a)>-1)t++});return u+':'+t}
@@ -154,7 +158,7 @@ if(S.tab==2){document.getElementById("app").innerHTML=hist();return}
 if(S.tab==3){document.getElementById("app").innerHTML=gHtml();drawGraphic(document.getElementById("gc"));return}
 if(S.tab==0){
 h+='<div class="card"><input value="'+esc(S.name)+'" placeholder="Nazwa meczu" onchange="S.name=this.value.trim()||\'Mecz\';save()"></div>';var sco=score(S.set),sw2=sets();h+='<div class="card"><div class="mut" style="text-align:center;margin-bottom:6px">'+(S.done?'Mecz zakończony · wynik w setach '+sw2[0]+':'+sw2[1]:'Set '+S.set+' · wygrane sety '+sw2[0]+':'+sw2[1])+'</div><div class="score"><div><small>My</small><b>'+sco[0]+'</b><div class="sb"><button class="sm" onclick="pt(\'opp_err\')">+1 bez zawodnika</button></div></div><div><small>Rywal</small><b>'+sco[1]+'</b><div class="sb"><button class="sm" onclick="pt(\'opp_pt\')">+1 Rywal</button></div></div></div>'+(S.done?'<button class="sm" style="margin-top:10px;width:100%" onclick="resumeMatch()">Wznów mecz</button>':'<button class="sm" style="margin-top:10px;width:100%" onclick="newSet()">Zakończ set, zacznij set '+(S.set+1)+'</button><button class="sm" style="margin-top:8px;width:100%" onclick="endMatch()">Zakończ mecz</button>')+(S.set>1&&!S.done?'<button class="sm" style="margin-top:8px;width:100%" onclick="delSet()">Usuń set '+S.set+' (wróć do seta '+(S.set-1)+')</button>':'')+'</div>';
-h+='<div class="card"><h3>Zawodnik</h3><div class="chips">'+S.players.map(function(p){return'<button class="chip '+(p.id==S.sel?"on":"")+'" onclick="S.sel='+p.id+';ED=false;save();draw()">'+esc(p.name)+(p.pos?'<small style="display:block;font-size:11px;opacity:.75">'+p.pos+'</small>':'')+'</button>'}).join("")+'</div><div class="row" style="margin-top:8px"><input id="nm" placeholder="Imię lub numer" onkeydown="if(event.key===\'Enter\')add()">'+posSel('np','')+'<button class="sm" onclick="add()">Dodaj</button></div>'+(S.sel!=null?(ED?'<div class="row" style="margin-top:8px"><input id="rn" value="'+esc(pn(S.sel))+'" onkeydown="if(event.key===\'Enter\')ren()">'+posSel('rp',pp(S.sel))+'<button class="sm" onclick="ren()">Zapisz</button><button class="sm" onclick="ED=false;draw()">Anuluj</button></div>':'<button class="sm" style="margin-top:8px" onclick="ED=true;draw()">Edytuj zawodnika</button> <button class="sm" style="margin-top:8px" onclick="del()">Usuń zawodnika</button>'):"")+'</div>';
+h+='<div class="card"><h3>Zawodnik</h3><div class="chips">'+S.players.map(function(p){return'<button class="chip '+(p.id==S.sel?"on":"")+'" onclick="S.sel='+p.id+';ED=false;save();draw()">'+esc(p.name)+(p.pos?'<small style="display:block;font-size:11px;opacity:.75">'+p.pos+'</small>':'')+'</button>'}).join("")+'</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><input id="nm" style="flex:1 1 100%" placeholder="Imię lub numer" onkeydown="if(event.key===\'Enter\')add()">'+posSel('np','')+'<button class="sm" onclick="add()">Dodaj</button></div>'+(S.sel!=null?(ED?'<div class="row" style="margin-top:8px;flex-wrap:wrap"><input id="rn" style="flex:1 1 100%" value="'+esc(pn(S.sel))+'" onkeydown="if(event.key===\'Enter\')ren()">'+posSel('rp',pp(S.sel))+'<button class="sm" onclick="ren()">Zapisz</button><button class="sm" onclick="ED=false;draw()">Anuluj</button></div>':'<button class="sm" style="margin-top:8px" onclick="ED=true;draw()">Edytuj zawodnika</button> <button class="sm" style="margin-top:8px" onclick="del()">Usuń zawodnika</button>'):"")+'</div>';
 if(S.sel!=null&&!S.done){h+='<div class="card"><h3>'+esc(pn(S.sel))+'</h3>'+G.map(function(g){return'<div class="g"><h3>'+g[0]+'</h3><div>'+g[1].map(function(a){return'<button class="a '+a[2]+'" data-a="'+a[0]+'" onclick="rec(\''+a[0]+'\')">'+a[1]+'</button>'}).join("")+'</div></div>'}).join("")+'</div>'}
 else h+=S.done?'<div class="card mut">Mecz zakończony. Wznów go, aby dalej zapisywać akcje.</div>':'<div class="card mut">Dodaj lub wybierz zawodnika, żeby zapisywać akcje.</div>';
 h+='<div class="card"><h3>Ostatnie akcje</h3>'+(S.ev.length?S.ev.slice(-6).reverse().map(function(e){return'<div class="log"><span>'+esc(pn(e.p))+'</span><span class="mut">'+L[e.a]+'</span></div>'}).join("")+'<button class="sm" style="margin-top:8px" onclick="undo()">Cofnij ostatnią</button>':'<span class="mut">Brak akcji.</span>')+'</div>';
