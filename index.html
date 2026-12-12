@@ -109,13 +109,14 @@ var rowsF=[];for(var k0=0;k0<fld.length;k0+=3)rowsF.push(fld.slice(k0,k0+3));
 var rh=rowsF.map(function(row){return Math.max.apply(null,row.map(function(r){return noRec(r[0])?230:302}))+20});
 var fh=rh.reduce(function(a,b){return a+b},0);
 var sections=[
- {name:'ATAK',rows:[[P(Tm.kp),'SKUTECZNOŚĆ ATAKU'],[P(Tm.eff),'EFEKTYWNOŚĆ ATAKU'],[Tm.k,'ATAKI PUNKTOWE'],[Tm.ab,'ATAKI ZABLOKOWANE'],[Tm.ae,'BŁĘDY ATAKU']]},
- {name:'ZAGRYWKA',rows:[[Tm.as,'ASY'],[Tm.se,'BŁĘDY ZAGRYWKI']]},
- {name:'PRZYJĘCIE',rows:[[P(Tm.rp),'POZYTYWNE'],[P(Tm.rperf),'PERFEKCYJNE'],[Tm.rerr,'BŁĘDY PRZYJĘCIA']]},
- {name:'BLOK I OBRONA',rows:[[Tm.bp,'BLOKI PUNKTOWE'],[Tm.c.d_ok||0,'UDANE OBRONY']]}
+ {name:'ATAK',total:Tm.att,totalLabel:'ATAKÓW ŁĄCZNIE',rows:[[P(Tm.kp),'SKUTECZNOŚĆ ATAKU'],[P(Tm.eff),'EFEKTYWNOŚĆ ATAKU'],[Tm.k,'ATAKI PUNKTOWE'],[Tm.c.a_ok||0,'ATAKI OBRONIONE'],[Tm.ab,'ATAKI ZABLOKOWANE'],[Tm.ae,'BŁĘDY ATAKU']]},
+ {name:'ZAGRYWKA',total:Tm.srv,totalLabel:'ZAGRYWEK ŁĄCZNIE',rows:[[Tm.as,'ASY'],[Tm.c.s_ok||0,'ZAGRYWKI W GRZE'],[Tm.se,'BŁĘDY ZAGRYWKI']]},
+ {name:'PRZYJĘCIE',total:Tm.rec,totalLabel:'PRZYJĘĆ ŁĄCZNIE',rows:[[P(Tm.rp),'POZYTYWNE'],[P(Tm.rperf),'PERFEKCYJNE'],[Tm.c.r_1||0,'SŁABE PRZYJĘCIA'],[Tm.rerr,'BŁĘDY PRZYJĘCIA']]},
+ {name:'BLOK',total:(Tm.c.b_pt||0)+(Tm.c.b_touch||0)+(Tm.c.b_err||0),totalLabel:'AKCJI BLOKOWYCH',rows:[[Tm.bp,'BLOKI PUNKTOWE'],[Tm.c.b_touch||0,'DOTKNIĘCIA BLOKU'],[Tm.c.b_err||0,'BŁĘDY BLOKU']]},
+ {name:'OBRONA',total:Tm.def,totalLabel:'OBRON ŁĄCZNIE',rows:[[Tm.c.d_ok||0,'UDANE OBRONY'],[Tm.c.d_err||0,'NIEUDANE OBRONY']]}
 ];
 var panelH=82+sections.reduce(function(a,s){return a+38+s.rows.length*66+14},0);
-var playerY=250+panelH+34;
+var playerY=275+panelH+34;
 var H=playerY+(ps.length?fh+lr*174:100)+70;
 cv.width=W;cv.height=H;var x=cv.getContext('2d');
 var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#080f18');g.addColorStop(1,'#17283b');x.fillStyle=g;x.fillRect(0,0,W,H);
@@ -128,16 +129,20 @@ function num(v,px,py,sz,col){T(v,px,py,sz,col||'#f4f7fb',800,'left')}
 T((S.name||'Statystyki meczu').slice(0,30),M,70,48,'#fff',800);
 T(fd(S.date)+'  ·  '+(fs==null?'CAŁY MECZ':'SET '+fs),M,108,21,MUT,600);
 var sc=score(fs),by=140;
-R(M,by,1000,82,'#101d2a',14);
-T('WYNIK MECZU',W/2,by+29,14,MUT,700,'center');
-T(sc[0]+'  :  '+sc[1],W/2,by+69,42,'#fff',800,'center');
-if(S.done&&fs==null){var sw=sets();T('SETY  '+sw[0]+':'+sw[1],W/2,by+72,14,Y,700,'center')}
-var py=250;R(M,py,1000,panelH,'#0d1925',20);
+R(M,by,1000,112,'#101d2a',14);
+T('PUNKTY MECZU',W/2,by+27,14,MUT,700,'center');
+T(sc[0]+'   :   '+sc[1],W/2,by+72,46,'#fff',800,'center');
+var sw=sets();
+R(W/2-105,by+82,210,22,'#1b2b3b',11);
+T('W SETACH  '+sw[0]+' : '+sw[1],W/2,by+98,13,Y,800,'center');
+var py=275;R(M,py,1000,panelH,'#0d1925',20);
 R(M+22,py+20,5,38,Y,3);T('STATYSTYKI NASZEJ DRUŻYNY',M+42,py+47,25,'#f0f4f8',800);
 T('PODSUMOWANIE MECZU',W-M-28,py+45,13,'#8193a6',700,'right');
 var yy=py+88;
 sections.forEach(function(sec,si){
- T(sec.name,M+30,yy,18,Y,800);yy+=27;
+ T(sec.name,M+30,yy,18,Y,800);
+ T(String(sec.total)+'  '+sec.totalLabel,W-M-30,yy,14,MUT,700,'right');
+ yy+=27;
  sec.rows.forEach(function(r,ri){
   var val=String(r[0]);
   // Duża, czytelna wartość po lewej i opis po prawej — bez kolumny rywala.
