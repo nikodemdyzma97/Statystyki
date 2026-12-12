@@ -108,35 +108,56 @@ function noRec(p){return p.pos=='Atakujący'||p.pos=='Rozgrywający'||p.pos=='Ś
 var rowsF=[];for(var k0=0;k0<fld.length;k0+=3)rowsF.push(fld.slice(k0,k0+3));
 var rh=rowsF.map(function(row){return Math.max.apply(null,row.map(function(r){return noRec(r[0])?230:302}))+20});
 var fh=rh.reduce(function(a,b){return a+b},0);
-var H=760+(ps.length?fh+lr*174:120)+70;
+var sections=[
+ {name:'ATAK',rows:[[P(Tm.kp),'SKUTECZNOŚĆ ATAKU'],[P(Tm.eff),'EFEKTYWNOŚĆ ATAKU'],[Tm.k,'ATAKI PUNKTOWE'],[Tm.ab,'ATAKI ZABLOKOWANE'],[Tm.ae,'BŁĘDY ATAKU']]},
+ {name:'ZAGRYWKA',rows:[[Tm.as,'ASY'],[Tm.se,'BŁĘDY ZAGRYWKI']]},
+ {name:'PRZYJĘCIE',rows:[[P(Tm.rp),'POZYTYWNE'],[P(Tm.rperf),'PERFEKCYJNE'],[Tm.rerr,'BŁĘDY PRZYJĘCIA']]},
+ {name:'BLOK I OBRONA',rows:[[Tm.bp,'BLOKI PUNKTOWE'],[Tm.c.d_ok||0,'UDANE OBRONY']]}
+];
+var panelH=70+sections.reduce(function(a,s){return a+34+s.rows.length*58+12},0);
+var playerY=250+panelH+34;
+var H=playerY+(ps.length?fh+lr*174:100)+70;
 cv.width=W;cv.height=H;var x=cv.getContext('2d');
-var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b1220');g.addColorStop(1,'#1a2a47');x.fillStyle=g;x.fillRect(0,0,W,H);
+var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#080f18');g.addColorStop(1,'#17283b');x.fillStyle=g;x.fillRect(0,0,W,H);
 var F='system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif';
 function T(t,px,py,sz,col,wt,al){x.font=(wt||400)+' '+sz+'px '+F;x.fillStyle=col||'#fff';x.textAlign=al||'left';x.fillText(String(t),px,py)}
 function R(px,py,w,h,col,r){x.fillStyle=col;x.beginPath();if(x.roundRect)x.roundRect(px,py,w,h,r||0);else x.rect(px,py,w,h);x.fill()}
 function P(v){return v==null?'–':v+'%'}
-var Y='#ffd400',DIM='#7d7440',MUT='#9fb0c8',RED='#e8472f',CARD='#1d2d4b';
-function num(v,px,py,sz){T(v,px,py,sz,/^[0\/%–]+$/.test(String(v))?DIM:Y,800,'center')}
-function lab(t,px,py){T(t,px,py,13,MUT,700,'center')}
-T((S.name||'Statystyki meczu').slice(0,28),M,76,56,'#fff',800);
-T(fd(S.date)+' · '+(fs==null?'cały mecz':'set '+fs),M,114,24,MUT);
-var sc=score(fs),by=140,bxs=[['PUNKTY',sc[0]+':'+sc[1],RED]];
-if(S.done&&fs==null){var sw=sets();bxs.push(['SETY',sw[0]+':'+sw[1],'#2b8a4e'])}
-for(var i=1;i<=S.set;i++){if(!S.ev.some(function(e){return (e.s||1)==i}))continue;var q=score(i);bxs.push(['SET '+i,q[0]+':'+q[1],'#22355a'])}
-var gp=12,bw=Math.min(170,Math.floor((1000-gp*(bxs.length-1))/bxs.length)),vs=bw>=130?32:bw>=110?27:22;
-bxs.forEach(function(b,k){var bx=M+k*(bw+gp);R(bx,by,bw,64,b[2],12);T(b[0],bx+bw/2,by+22,14,'#fff',700,'center');T(b[1],bx+bw/2,by+54,vs,'#fff',800,'center')});
-R(M,240,1000,490,'#14213a',20);T('STATYSTYKI DRUŻYNY',M+30,286,22,MUT,700);
-var d=sc[0]-sc[1];
-var TL=[[(d>0?'+':'')+d,'BILANS PKT'],[P(Tm.kp),'SKUT. ATAKU'],[P(Tm.eff),'EFEKT. ATAKU'],[Tm.as,'ASY'],[Tm.err,'BŁĘDY WŁASNE'],[Tm.ab,'ZABLOKOWANE'],[Tm.rec,'PRZYJĘCIA'],[P(Tm.rp),'PRZYJ. POZYTYWNE'],[P(Tm.rperf),'PRZYJ. PERFEKCYJNE'],[Tm.rerr,'BŁĘDY PRZYJĘCIA'],[Tm.bp,'BLOKI'],[Tm.c.d_ok||0,'OBRONY']];
-TL.forEach(function(t,k){var tx=M+30+(k%5)*192,ty=316+Math.floor(k/5)*140;R(tx,ty,172,120,CARD,14);num(t[0],tx+86,ty+68,46);lab(t[1],tx+86,ty+100)});
+var Y='#f5df45',MUT='#aab8c7',RED='#ed5948',BLUE='#2474c7',CARD='#1b2b3b',LINE='#304354';
+function num(v,px,py,sz,col){T(v,px,py,sz,col||'#f4f7fb',800,'left')}
+T((S.name||'Statystyki meczu').slice(0,30),M,70,48,'#fff',800);
+T(fd(S.date)+'  ·  '+(fs==null?'CAŁY MECZ':'SET '+fs),M,108,21,MUT,600);
+var sc=score(fs),by=140;
+R(M,by,1000,82,'#101d2a',14);
+T('NASZA DRUŻYNA',M+24,by+28,15,MUT,700);
+T(sc[0],M+24,by+68,38,'#fff',800);
+T('WYNIK',W/2,by+50,16,MUT,700,'center');
+T(sc[1],W-M-24,by+68,38,'#fff',800,'right');
+T('RYWAL',W-M-24,by+28,15,MUT,700,'right');
+if(S.done&&fs==null){var sw=sets();T('SETY  '+sw[0]+':'+sw[1],W/2,by+72,14,Y,700,'center')}
+var py=250;R(M,py,1000,panelH,'#0e1924',18);T('STATYSTYKI DRUŻYNY',M+30,py+43,23,'#d7e0e9',800);
+var yy=py+82;
+sections.forEach(function(sec,si){
+ T(sec.name,M+30,yy,17,Y,800);yy+=22;
+ sec.rows.forEach(function(r,ri){
+  var val=String(r[0]);
+  T(val,M+34,yy+22,30,'#f5f7fa',800);
+  T(r[1],W/2,yy+21,17,'#d6dee7',750,'center');
+  T('NASZA DRUŻYNA',W-M-34,yy+20,10,'#7f91a4',700,'right');
+  R(M+30,yy+36,940,3,LINE,2);R(M+30,yy+36,940,3,RED,2);
+  yy+=58;
+ });
+ yy+=12;
+});
+T('ZAWODNICY',M,playerY-8,20,Y,800);
 function card(r,cx,cy,lb){var p=r[0],s=r[1],w=320,ch=lb?154:(noRec(p)?230:302);
-R(cx,cy,w,ch,CARD,14);R(cx,cy,w,46,lb?'#ffffff':RED,14);R(cx,cy+24,w,22,lb?'#ffffff':RED,0);
-T(p.name.slice(0,16),cx+16,cy+32,26,lb?'#0b1220':'#ffffff',800);
-if(lb){num(s.rec,cx+40,cy+102,36);lab('PRZYJ.',cx+40,cy+124);num(P(s.rp),cx+120,cy+102,36);lab('POZYT.',cx+120,cy+124);num(s.rerr,cx+200,cy+102,36);lab('BŁĘDY',cx+200,cy+124);num(s.c.d_ok||0,cx+280,cy+102,36);lab('OBRONY',cx+280,cy+124)}
-else{num(s.pts,cx+53,cy+102,52);lab('PKT',cx+53,cy+124);num(s.as,cx+160,cy+102,52);lab('AS',cx+160,cy+124);num(s.bp,cx+267,cy+102,52);lab('BLOK',cx+267,cy+124);
-num(s.k+'/'+s.att,cx+80,cy+190,38);lab('ATAK',cx+80,cy+212);num(P(s.kp),cx+240,cy+190,38);lab('SKUTECZNOŚĆ',cx+240,cy+212);
-if(!noRec(p)){num(s.rec,cx+53,cy+264,36);lab('PRZYJĘCIA',cx+53,cy+286);num(P(s.rp),cx+160,cy+264,36);lab('POZYTYWNE',cx+160,cy+286);num(s.rerr,cx+267,cy+264,36);lab('BŁĘDY',cx+267,cy+286)}}}
-var cy0=760;
+R(cx,cy,w,ch,CARD,14);R(cx,cy,w,46,lb?'#e7edf3':RED,14);R(cx,cy+24,w,22,lb?'#e7edf3':RED,0);
+T(p.name.slice(0,16),cx+16,cy+32,26,lb?'#0b1722':'#ffffff',800);
+if(lb){num(s.rec,cx+40,cy+102,36);T('PRZYJ.',cx+40,cy+124,13,MUT,700,'center');num(P(s.rp),cx+120,cy+102,36);T('POZYT.',cx+120,cy+124,13,MUT,700,'center');num(s.rerr,cx+200,cy+102,36);T('BŁĘDY',cx+200,cy+124,13,MUT,700,'center');num(s.c.d_ok||0,cx+280,cy+102,36);T('OBRONY',cx+280,cy+124,13,MUT,700,'center')}
+else{num(s.pts,cx+53,cy+102,52);T('PKT',cx+53,cy+124,13,MUT,700,'center');num(s.as,cx+160,cy+102,52);T('ASY',cx+160,cy+124,13,MUT,700,'center');num(s.bp,cx+267,cy+102,52);T('BLOK',cx+267,cy+124,13,MUT,700,'center');
+num(s.k+'/'+s.att,cx+80,cy+190,38);T('ATAK',cx+80,cy+212,13,MUT,700,'center');num(P(s.kp),cx+240,cy+190,38);T('SKUTECZNOŚĆ',cx+240,cy+212,13,MUT,700,'center');
+if(!noRec(p)){num(s.rec,cx+53,cy+264,36);T('PRZYJĘCIA',cx+53,cy+286,13,MUT,700,'center');num(P(s.rp),cx+160,cy+264,36);T('POZYTYWNE',cx+160,cy+286,13,MUT,700,'center');num(s.rerr,cx+267,cy+264,36);T('BŁĘDY',cx+267,cy+286,13,MUT,700,'center')}}}
+var cy0=playerY;
 if(!ps.length)T('Dodaj zawodników w zakładce Mecz',W/2,cy0+60,26,MUT,600,'center');
 var cyy=cy0;rowsF.forEach(function(row,ri){row.forEach(function(r,k){card(r,M+k*340,cyy,false)});cyy+=rh[ri]});cy0+=fh;
 lib.forEach(function(r,k){card(r,M+(k%3)*340,cy0+Math.floor(k/3)*174,true)});
