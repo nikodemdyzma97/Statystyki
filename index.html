@@ -134,7 +134,7 @@ R(cx,cy,w,ch,CARD,14);R(cx,cy,w,46,lb?'#ffffff':RED,14);R(cx,cy+24,w,22,lb?'#fff
 T(p.name.slice(0,16),cx+16,cy+32,26,lb?'#0b1220':'#ffffff',800);
 if(lb){num(s.rec,cx+40,cy+102,36);lab('PRZYJ.',cx+40,cy+124);num(P(s.rp),cx+120,cy+102,36);lab('POZYT.',cx+120,cy+124);num(s.rerr,cx+200,cy+102,36);lab('BŁĘDY',cx+200,cy+124);num(s.c.d_ok||0,cx+280,cy+102,36);lab('OBRONY',cx+280,cy+124)}
 else{num(s.pts,cx+53,cy+102,52);lab('PKT',cx+53,cy+124);num(s.as,cx+160,cy+102,52);lab('AS',cx+160,cy+124);num(s.bp,cx+267,cy+102,52);lab('BLOK',cx+267,cy+124);
-num(s.k+'/'+s.att,cx+80,cy+190,38);lab('ATAK',cx+80,cy+212);num(P(s.eff),cx+240,cy+190,38);lab('EFEKTYWNOŚĆ',cx+240,cy+212);
+num(s.k+'/'+s.att,cx+80,cy+190,38);lab('ATAK',cx+80,cy+212);num(P(s.kp),cx+240,cy+190,38);lab('SKUTECZNOŚĆ',cx+240,cy+212);
 if(!noRec(p)){num(s.rec,cx+53,cy+264,36);lab('PRZYJĘCIA',cx+53,cy+286);num(P(s.rp),cx+160,cy+264,36);lab('POZYTYWNE',cx+160,cy+286);num(s.rerr,cx+267,cy+264,36);lab('BŁĘDY',cx+267,cy+286)}}}
 var cy0=760;
 if(!ps.length)T('Dodaj zawodników w zakładce Mecz',W/2,cy0+60,26,MUT,600,'center');
