@@ -114,7 +114,7 @@ var sections=[
  {name:'PRZYJĘCIE',rows:[[P(Tm.rp),'POZYTYWNE'],[P(Tm.rperf),'PERFEKCYJNE'],[Tm.rerr,'BŁĘDY PRZYJĘCIA']]},
  {name:'BLOK I OBRONA',rows:[[Tm.bp,'BLOKI PUNKTOWE'],[Tm.c.d_ok||0,'UDANE OBRONY']]}
 ];
-var panelH=70+sections.reduce(function(a,s){return a+34+s.rows.length*58+12},0);
+var panelH=82+sections.reduce(function(a,s){return a+38+s.rows.length*66+14},0);
 var playerY=250+panelH+34;
 var H=playerY+(ps.length?fh+lr*174:100)+70;
 cv.width=W;cv.height=H;var x=cv.getContext('2d');
@@ -129,25 +129,25 @@ T((S.name||'Statystyki meczu').slice(0,30),M,70,48,'#fff',800);
 T(fd(S.date)+'  ·  '+(fs==null?'CAŁY MECZ':'SET '+fs),M,108,21,MUT,600);
 var sc=score(fs),by=140;
 R(M,by,1000,82,'#101d2a',14);
-T('NASZA DRUŻYNA',M+24,by+28,15,MUT,700);
-T(sc[0],M+24,by+68,38,'#fff',800);
-T('WYNIK',W/2,by+50,16,MUT,700,'center');
-T(sc[1],W-M-24,by+68,38,'#fff',800,'right');
-T('RYWAL',W-M-24,by+28,15,MUT,700,'right');
+T('WYNIK MECZU',W/2,by+29,14,MUT,700,'center');
+T(sc[0]+'  :  '+sc[1],W/2,by+69,42,'#fff',800,'center');
 if(S.done&&fs==null){var sw=sets();T('SETY  '+sw[0]+':'+sw[1],W/2,by+72,14,Y,700,'center')}
-var py=250;R(M,py,1000,panelH,'#0e1924',18);T('STATYSTYKI DRUŻYNY',M+30,py+43,23,'#d7e0e9',800);
-var yy=py+82;
+var py=250;R(M,py,1000,panelH,'#0d1925',20);
+R(M+22,py+20,5,38,Y,3);T('STATYSTYKI NASZEJ DRUŻYNY',M+42,py+47,25,'#f0f4f8',800);
+T('PODSUMOWANIE MECZU',W-M-28,py+45,13,'#8193a6',700,'right');
+var yy=py+88;
 sections.forEach(function(sec,si){
- T(sec.name,M+30,yy,17,Y,800);yy+=22;
+ T(sec.name,M+30,yy,18,Y,800);yy+=27;
  sec.rows.forEach(function(r,ri){
   var val=String(r[0]);
-  T(val,M+34,yy+22,30,'#f5f7fa',800);
-  T(r[1],W/2,yy+21,17,'#d6dee7',750,'center');
-  T('NASZA DRUŻYNA',W-M-34,yy+20,10,'#7f91a4',700,'right');
-  R(M+30,yy+36,940,3,LINE,2);R(M+30,yy+36,940,3,RED,2);
-  yy+=58;
+  // Duża, czytelna wartość po lewej i opis po prawej — bez kolumny rywala.
+  T(val,M+34,yy+27,32,'#f7f9fc',800);
+  T(r[1],M+250,yy+25,18,'#d9e2ec',750,'left');
+  R(M+30,yy+43,940,4,'#26394b',2);
+  R(M+30,yy+43,940,4,RED,2);
+  yy+=66;
  });
- yy+=12;
+ yy+=14;
 });
 T('ZAWODNICY',M,playerY-8,20,Y,800);
 function card(r,cx,cy,lb){var p=r[0],s=r[1],w=320,ch=lb?154:(noRec(p)?230:302);
